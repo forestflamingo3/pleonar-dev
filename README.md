@@ -8,6 +8,7 @@ Static site for **pleonar.dev**, served by a Cloudflare Worker with static asset
 pleonar-dev/
   public/            <- everything here goes live
     index.html       <- home page (placeholder)
+    privacy/index.html <- privacy policy
   wrangler.jsonc     <- Worker name + assets folder
   .gitignore
   README.md
@@ -20,6 +21,16 @@ pleonar-dev/
 - `public/privacy.html` also serves `/privacy`
 - Missing pages return a plain 404. Add `public/404.html` for a custom one.
 - Defaults need no config. The only routing doc you need is **Workers > Static Assets > Routing**.
+
+## Current setup
+
+- Repo: https://github.com/forestflamingo3/pleonar-dev (public), branch `main`.
+- Cloudflare Worker `pleonar-dev` is connected to the repo. Each push to `main` builds and deploys in under a minute (`npx wrangler deploy`).
+- Custom domains on the Worker: `pleonar.dev` and `www.pleonar.dev`.
+- `www` redirect: a Cloudflare Single Redirect rule on the `pleonar.dev` zone (Rules > Redirect Rules, named "Redirect from WWW to apex"). It matches Hostname wildcard `www.pleonar.dev` and redirects dynamically to `concat("https://pleonar.dev", http.request.uri.path)` with a 301. It lives in the dashboard, not in this repo.
+- Privacy policy: `/privacy`, which `/privacy/` redirects to. It lists `support@pleonar.dev` as the contact.
+- Email: `support@pleonar.dev` is handled by Fastmail (MX records on the zone).
+- Fallback URL: https://pleonar-dev.paul-e-leonard.workers.dev
 
 ## One-time setup (Linux, bash)
 
@@ -61,6 +72,9 @@ pleonar-dev/
 
 ## Known risks
 
+- The `www` redirect rule is dashboard-only. If it is deleted, `www` serves the site instead of redirecting. In the rule, match on Hostname (`http.host`), not URI Full. A URI Full wildcard needs the whole URL and never matches a bare hostname.
+- Custom domains must stay attached to the Worker. `www` needs its custom domain for DNS and the certificate, even though the redirect rule handles its traffic.
+
 - Worker name in Cloudflare must match `name` in `wrangler.jsonc`, or builds fail.
 - The old Worker that never deployed may hold the domain. Remove its custom domain first.
 - Everything in `public/` is public. Keep secrets out.
@@ -68,4 +82,5 @@ pleonar-dev/
 
 ## History
 
+- **v0.2.0** (2026-12-19): repo pushed to GitHub, Worker connected, `pleonar.dev` and `www.pleonar.dev` attached, `/privacy` added, `www` redirects to the apex.
 - **v0.1.0** (2026-12-19): scaffold with placeholder home page.
